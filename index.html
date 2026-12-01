@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reviewer</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e40af">
+<style>
+/* One accent color (blue). Green/red appear only in exam results. */
+:root{--bg:#f7f7f8;--card:#fff;--tx:#14171f;--mut:#6b7280;--pri:#1e40af;--on:#fff;--bd:#e2e5ea;--ok:#15803d;--bad:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b22;--tx:#eceef3;--mut:#9aa1af;--pri:#8aa4ff;--on:#0f1115;--bd:#2a2f3a;--ok:#4ade80;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:19px;margin:0}
+.net{font-size:12px;color:var(--mut);border:1px solid var(--bd);border-radius:99px;padding:1px 10px}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:21px;margin:4px 0 12px}h3{font-size:17px;margin:0 0 4px}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:4px 0 12px}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}
+textarea{min-height:140px}
+label{font-size:14px;color:var(--mut)}.chk{display:flex;align-items:center;margin-bottom:12px;color:var(--tx)}
+.btn{font:inherit;font-weight:600;border:1.5px solid var(--pri);border-radius:10px;padding:9px 16px;margin:0 8px 8px 0;background:var(--pri);color:var(--on)}
+.btn.alt{background:transparent;color:var(--pri)}.btn.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+.btn:disabled{opacity:.35}
+.mut{color:var(--mut);font-size:14px;margin:0 0 8px}
+.seg,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button,.chips button{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:6px 14px}
+.seg button.on,.chips button.on{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.bar{height:6px;background:var(--bd);border-radius:9px;margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.q{font-size:19px;margin:0 0 14px;white-space:pre-wrap}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.opt b{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;font-size:13px;color:var(--mut)}
+.opt.sel{border-color:var(--pri)}.opt.sel b{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{width:36px;height:36px;font:inherit;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--bd);border-radius:8px}
+.pal button.on{background:var(--pri);border-color:var(--pri);color:var(--on)}.pal button.cur{outline:2px solid var(--tx);outline-offset:1px}
+.exp{background:var(--bg);border-left:3px solid var(--pri);border-radius:6px;padding:8px 12px;margin:10px 0;white-space:pre-wrap;font-size:15px}
+.flash{min-height:220px;display:grid;place-items:center;text-align:center;cursor:pointer;background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:14px}
+.flash.back{border-color:var(--pri)}.flash .big{font-size:21px;font-weight:700;white-space:pre-wrap}
+.score{font-size:56px;font-weight:800;margin:0;line-height:1.1}
+.stats{display:flex;gap:10px;margin-bottom:14px}.stats div{flex:1;text-align:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.stats b{display:block;font-size:22px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:130px;border-bottom:1px solid var(--bd)}
+.chart i{flex:1;background:var(--pri);border-radius:4px 4px 0 0;min-height:2px}
+.lab{display:flex;gap:6px;font-size:11px;color:var(--mut);text-align:center}.lab span{flex:1}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:var(--pri);font-weight:700}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>Reviewer</h1><span class="net" id="net"></span></header>
+<main id="app"></main>
+<nav id="nav">
+<button data-t="lessons" onclick="go('lessons')"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5v-17"/></svg>Lessons</button>
+<button data-t="exam" onclick="go('exam')"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="m9 14 2 2 4-4"/></svg>Exam</button>
+<button data-t="cards" onclick="go('cards')"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/></svg>Flashcards</button>
+<button data-t="progress" onclick="go('progress')"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Progress</button>
+<button data-t="settings" onclick="go('settings')"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
+</nav>
+<script>
+// ================= helpers =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Could not save. Storage may be full or blocked.')}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hs=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'e'+h};
+const fmt=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
+const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+// ================= state =================
+let lessons=load('lessons',[]), cfg=load('cfg',{key:'',model:'gemini-2.5-flash'}), cache=load('cache',{}), hist=load('hist',[]), miss=load('miss',[]);
+let tab='lessons', ex=null, deck=null, timer=null;
+const S={lesson:'all',type:'mc',n:10,min:0,target:80,ai:false};   // exam setup choices
+const F={lesson:'all'};                                            // flashcard setup choice
+const TYPES={mc:'Multiple choice',tf:'True or false',id:'Identification',mixed:'Mixed'};
+const lessonText=sel=>(sel==='all'?lessons:lessons.filter(l=>String(l.id)===sel)).map(l=>l.text).join('\n');
+
+// ================= VERSION 1: questions without AI (works offline) =================
+const STOP=new Set('the a an and or of to in on for with is are was were be been this that these those it its as by at from which who what when where how ang ng sa na at ay mga ito yan yun para si ni kay'.split(' '));
+function keyOf(s){ // pick the most "testable" word: number, then Capitalized word, then longest word
+  const w=s.split(' ').map(x=>x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}%]+$/gu,''));
+  let c=w.filter(x=>/\d/.test(x));
+  if(!c.length)c=w.filter((x,i)=>i>0&&/^\p{Lu}/u.test(x)&&x.length>2);
+  if(!c.length)c=w.filter(x=>x.length>=6&&!STOP.has(x.toLowerCase()));
+  return c.sort((a,b)=>b.length-a.length)[0]||null;
+}
+function makeItems(text){
+  const out=[];
+  text.split(/\n+/).forEach(line=>{
+    line=line.trim();if(!line)return;
+    const m=line.match(/^([^:–—]{2,40}?)\s*(?::|—|–|\s-\s)\s*(.{10,})$/); // "Term: definition"
+    if(m&&m[1].split(' ').length<=5){out.push({kind:'def',a:m[1].trim(),def:m[2].trim(),tpl:'{}: '+m[2].trim(),src:line});return}
+    line.split(/(?<=[.!?])\s+/).forEach(s=>{
+      s=s.trim();if(s.split(' ').length<6)return;
+      const k=keyOf(s);if(!k)return;
+      out.push({kind:'cloze',a:k,tpl:s.replace(k,'{}'),src:s});
+    });
+  });
+  return out;
+}
+const mcQ=it=>it.kind==='def'?'Which term matches this?\n'+it.def:it.tpl.replace('{}',()=>'_____');
+function buildQ(it,type,pool){
+  const diff=pool.filter(a=>a.toLowerCase()!==it.a.toLowerCase());
+  const same=[...new Set(diff.filter(a=>/\d/.test(a)===/\d/.test(it.a)))];
+  const w=shuffle(same.length>=3?same:[...new Set(diff)]);
+  const base={src:it.src,ans:null,a:it.a};
+  if(type==='mc')return{...base,type,q:mcQ(it),opts:shuffle([it.a,...w.slice(0,3)])};
+  if(type==='tf'){const t=Math.random()<.5||!w.length;
+    return{...base,type,q:'True or false?\n'+it.tpl.replace('{}',()=>t?it.a:w[0]),a:t?'True':'False',opts:['True','False']}}
+  return{...base,type:'id',q:mcQ(it)};
+}
+function makeExam(items,type,n){
+  const pool=items.map(i=>i.a);
+  return shuffle(items).slice(0,n).map(it=>buildQ(it,type==='mixed'?['mc','tf','id'][Math.floor(Math.random()*3)]:type,pool));
+}
+const ok=q=>q.type==='id'?norm(q.ans)===norm(q.a):q.ans===q.a;
+const answered=q=>q.ans!=null&&q.ans!=='';
+
+// ================= VERSION 2: AI (online only, your own free Gemini key) =================
+async function ai(prompt,json){
+  if(!cfg.key)throw new Error('Add your free Gemini API key in Settings first.');
+  if(!navigator.onLine)throw new Error('You are offline. AI works only online.');
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:json?{responseMimeType:'application/json'}:{}})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||'AI request failed.');
+  return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text).join('');
+}
+async function explain(q,id){
+  const box=$('#'+id);box.hidden=false;box.textContent='Thinking...';
+  try{
+    const t=await ai(`Explain step by step, in simple English (a little Taglish is okay), why the correct answer is right. For math, show the solution steps using plain text like x^2 or 1/2, no LaTeX.\n\nQuestion: ${q.q}\nCorrect answer: ${q.a}\nSource text: ${q.src||'none'}`);
+    cache[hs(q.q+'|'+q.a)]=t;save('cache',cache);box.textContent=t;
+  }catch(e){box.textContent=e.message}
+}
+async function aiQs(text,n){
+  const t=await ai(`Make ${n} multiple-choice review questions from the lesson below. If it is a math lesson, make solving problems with numbers and give a step-by-step solution in the explanation, using plain text math (no LaTeX). Return ONLY a JSON array like [{"q":"","options":["","","",""],"answer":0,"explanation":""}] where answer is the index (0-3) of the correct option.\n\nLESSON:\n${text.slice(0,9000)}`,true);
+  const qs=JSON.parse(t.replace(/```json|```/g,'').trim()).filter(o=>o.options&&o.options[o.answer]!==undefined)
+    .map(o=>({type:'mc',q:o.q,a:o.options[o.answer],opts:shuffle(o.options),exp:o.explanation,src:'',ans:null}));
+  if(!qs.length)throw new Error('No usable questions came back. Try again.');
+  return qs;
+}
+
+// ================= navigation =================
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){
+  $('#net').textContent=navigator.onLine?'Online':'Offline';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  ({lessons:rLessons,exam:rExam,cards:rCards,progress:rProgress,settings:rSettings})[tab]();
+}
+const lessonOpts=sel=>`<option value="all">All lessons</option>`+lessons.map(l=>`<option value="${l.id}" ${String(l.id)===sel?'selected':''}>${esc(l.title)}</option>`).join('');
+const needLessons=()=>`<div class="card"><h3>No lessons yet</h3><p class="mut">Add a lesson first.</p><button class="btn" onclick="go('lessons')">Add a lesson</button></div>`;
+
+// ================= File import: PDF, Word, text =================
+// PDF.js and mammoth are loaded from a CDN the first time you import (needs internet once).
+// The saved lesson is plain text, so exams and flashcards still work offline afterward.
+const CDN={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',worker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'};
+const loadScript=u=>new Promise((res,rej)=>{
+  if(document.querySelector(`script[src="${u}"]`))return res();
+  const s=document.createElement('script');s.src=u;s.onload=res;
+  s.onerror=()=>rej(new Error('Could not load the file reader. Connect to the internet and try again.'));
+  document.head.appendChild(s);
+});
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(/\.(txt|md|csv)$/.test(n))return f.text();
+  if(n.endsWith('.docx')){
+    await loadScript(CDN.mammoth);
+    return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+  }
+  if(n.endsWith('.pdf')){
+    await loadScript(CDN.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.worker;
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+    for(let p=1;p<=pdf.numPages;p++){
+      const c=await (await pdf.getPage(p)).getTextContent();
+      out+=c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n';
+    }
+    out=out.replace(/([^.!?:;\n])\n(?=[^\n])/g,'$1 '); // join lines broken by the page width
+    if(out.trim().length<30)throw new Error('No text found. This may be a scanned PDF (pictures of pages), which needs OCR.');
+    return out;
+  }
+  throw new Error('Unsupported file. Use PDF, DOCX, TXT or MD. (Old .doc files: save as .docx first.)');
+}
+
+// ================= Lessons tab =================
+function rLessons(){
+  $('#app').innerHTML=`<div class="card"><h2>Add a lesson</h2>
+    <input id="t" placeholder="Title (e.g. Constitution, Fractions)">
+    <textarea id="x" placeholder="Paste your lesson here. Tip: write terms as &quot;Term: definition&quot; for better questions."></textarea>
+    <label>Or upload a PDF, Word (.docx), .txt or .md file</label><input type="file" id="f" accept=".pdf,.docx,.txt,.md,.csv"><p class="mut" id="fs"></p>
+    <button class="btn" onclick="addLesson()">Save lesson</button></div>
+    <h2>Your lessons</h2>`+(lessons.length?lessons.map(l=>`<div class="card"><h3>${esc(l.title)}</h3><p class="mut">${makeItems(l.text).length} questions can be made</p>
+      <button class="btn" onclick="S.lesson='${l.id}';go('exam')">Take exam</button>
+      <button class="btn alt" onclick="F.lesson='${l.id}';go('cards')">Flashcards</button>
+      <button class="btn ghost" onclick="delLesson(${l.id})">Delete</button></div>`).join(''):'<p class="mut">No lessons yet. Add one above.</p>');
+  $('#f').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    $('#fs').textContent='Reading file...';
+    try{$('#x').value=await readFile(f);if(!$('#t').value)$('#t').value=f.name.replace(/\.\w+$/,'');$('#fs').textContent='Done. Check the text, then save.'}
+    catch(err){$('#fs').textContent=err.message}
+  };
+}
+function addLesson(){
+  const t=$('#t').value.trim(),x=$('#x').value.trim();
+  if(!t||x.length<30){alert('Add a title and a lesson text of at least a few sentences.');return}
+  lessons.unshift({id:Date.now(),title:t,text:x});save('lessons',lessons);render();
+}
+function delLesson(id){if(confirm('Delete this lesson?')){lessons=lessons.filter(l=>l.id!==id);save('lessons',lessons);render()}}
+
+// ================= Exam tab =================
+function rExam(){ if(!ex)rSetup(); else if(ex.done)rResult(); else rTake(); }
+function rSetup(){
+  if(!lessons.length){$('#app').innerHTML=needLessons();return}
+  const avail=makeItems(lessonText(S.lesson)).length;
+  $('#app').innerHTML=`<div class="card"><h2>Mock exam</h2>
+    <label>Lesson</label><select onchange="S.lesson=this.value;render()">${lessonOpts(S.lesson)}</select>
+    <label>Exam type</label><div class="seg">${Object.entries(TYPES).map(([k,v])=>`<button class="${S.type===k&&!S.ai?'on':''}" onclick="S.type='${k}';S.ai=false;render()">${v}</button>`).join('')}</div>
+    <label>Number of items (up to ${avail} from this lesson)</label>
+    <input type="number" min="1" value="${S.n}" oninput="S.n=+this.value">
+    <div class="chips">${[10,25,50,100].map(n=>`<button onclick="S.n=${n};render()">${n}</button>`).join('')}<button onclick="S.n=${avail};render()">All</button></div>
+    <label>Time limit in minutes (0 = no limit)</label><input type="number" min="0" value="${S.min}" oninput="S.min=+this.value">
+    <label>Target score (%)</label><input type="number" min="1" max="100" value="${S.target}" oninput="S.target=+this.value">
+    <label class="chk"><input type="checkbox" ${S.ai?'checked':''} onchange="S.ai=this.checked;render()">Use AI to make multiple-choice questions (online, up to 20)</label>
+    <button class="btn" onclick="startExam()">Start exam</button><p class="mut" id="msg"></p></div>
+    <div class="card"><h3>Practice my mistakes</h3><p class="mut">${miss.length} saved. Uses the number of items and time limit above. Questions you get right leave this list.</p>
+    <button class="btn alt" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>`;
+}
+async function startExam(){
+  const text=lessonText(S.lesson);let n=Math.max(1,Math.floor(S.n)||1),qs;
+  if(S.ai){
+    $('#msg').textContent='Making questions with AI...';
+    try{qs=await aiQs(text,Math.min(n,20))}catch(e){$('#msg').textContent=e.message;return}
+  }else{
+    const it=makeItems(text);
+    if(it.length<4){alert('Not enough content to make an exam. Add more text, or use AI.');return}
+    qs=makeExam(it,S.type,Math.min(n,it.length));
+  }
+  const ls=lessons.filter(l=>String(l.id)===S.lesson);
+  ex={qs,i:0,done:false,start:Date.now(),limit:S.min>0?S.min*60000:0,target:S.target,
+      title:ls.length?ls[0].title:'All lessons',type:S.ai?'AI multiple choice':TYPES[S.type]};
+  startTimer();render();scrollTo(0,0);
+}
+function startTimer(){clearInterval(timer);if(ex.limit)timer=setInterval(tick,1000)}
+function tick(){
+  if(!ex||ex.done){clearInterval(timer);return}
+  const left=ex.limit-(Date.now()-ex.start),el=$('#tm');
+  if(el)el.textContent=fmt(left);
+  if(left<=0)submit(true);
+}
+function rTake(){
+  const q=ex.qs[ex.i],n=ex.qs.length,done=ex.qs.filter(answered).length,last=ex.i===n-1;
+  const input=q.type==='id'
+    ?`<input id="ia" placeholder="Type your answer" value="${esc(q.ans||'')}" oninput="ex.qs[ex.i].ans=this.value" autocomplete="off">`
+    :q.opts.map((o,j)=>`<button class="opt ${q.ans===o?'sel':''}" onclick="ex.qs[ex.i].ans=ex.qs[ex.i].opts[${j}];render()"><b>${'ABCD'[j]}</b><span>${esc(o)}</span></button>`).join('');
+  $('#app').innerHTML=`<div class="top"><span class="mut">Question ${ex.i+1} of ${n}</span>${ex.limit?`<b id="tm">${fmt(ex.limit-(Date.now()-ex.start))}</b>`:''}</div>
+    <div class="bar"><i style="width:${done/n*100}%"></i></div><p class="mut">${done} of ${n} answered</p>
+    <div class="card"><p class="q">${esc(q.q)}</p>${input}</div>
+    <button class="btn alt" ${ex.i?'':'disabled'} onclick="ex.i--;render()">Previous</button>
+    ${last?`<button class="btn" onclick="submit()">Submit exam</button>`:`<button class="btn" onclick="ex.i++;render()">Next</button>`}
+    <p class="mut">Jump to a question:</p>
+    <div class="pal">${ex.qs.map((x,i)=>`<button class="${answered(x)?'on':''} ${i===ex.i?'cur':''}" onclick="ex.i=${i};render()">${i+1}</button>`).join('')}</div>
+    ${last?'':`<p><button class="btn ghost" onclick="submit()">Submit now</button></p>`}`;
+}
+function submit(force){
+  const un=ex.qs.filter(q=>!answered(q)).length;
+  if(!force&&!confirm(un?`You have ${un} unanswered. Submit anyway?`:'Submit your exam?'))return;
+  clearInterval(timer);
+  ex.done=true;ex.used=Math.min(Date.now()-ex.start,ex.limit||Infinity);ex.score=ex.qs.filter(ok).length;ex.filter='all';
+  hist.unshift({t:Date.now(),title:ex.title,type:ex.type,score:ex.score,total:ex.qs.length});
+  hist=hist.slice(0,50);save('hist',hist);trackMistakes();render();scrollTo(0,0);
+}
+function rResult(){
+  const n=ex.qs.length,pct=Math.round(ex.score/n*100),skipped=ex.qs.filter(q=>!answered(q)).length,wrong=n-ex.score-skipped,reached=pct>=ex.target;
+  const show=ex.qs.map((q,i)=>({q,i})).filter(({q})=>ex.filter==='all'||(ex.filter==='wrong'&&answered(q)&&!ok(q))||(ex.filter==='skipped'&&!answered(q)));
+  $('#app').innerHTML=`<div class="card" style="text-align:center"><p class="mut">Your score</p><p class="score">${ex.score}/${n}</p>
+    <p><b>${pct}%</b> &middot; <span class="${reached?'ok':'bad'}">${reached?'Target of '+ex.target+'% reached':'Below target of '+ex.target+'%'}</span></p>
+    <p class="mut">Time used: ${fmt(ex.used)}</p></div>
+    <div class="stats"><div><b class="ok">${ex.score}</b>Correct</div><div><b class="bad">${wrong}</b>Wrong</div><div><b>${skipped}</b>Skipped</div></div>
+    <button class="btn" onclick="ex=null;render()">New exam</button><button class="btn alt" onclick="retake()">Retake</button>${miss.length?`<button class="btn alt" onclick="startPractice()">Practice mistakes (${miss.length})</button>`:''}
+    <h2>Check your answers</h2>
+    <div class="seg">${[['all','All'],['wrong','Wrong'],['skipped','Skipped']].map(([k,v])=>`<button class="${ex.filter===k?'on':''}" onclick="ex.filter='${k}';render()">${v}</button>`).join('')}</div>`+
+    (show.length?show.map(({q,i})=>{const c=cache[hs(q.q+'|'+q.a)]||'',good=ok(q);return`<div class="card"><p class="mut">Question ${i+1} &middot; <span class="${good?'ok':'bad'}">${good?'Correct':answered(q)?'Wrong':'Skipped'}</span></p>
+      <p class="q" style="font-size:17px">${esc(q.q)}</p><p>Your answer: <b>${esc(answered(q)?q.ans:'No answer')}</b><br>Correct answer: <b>${esc(q.a)}</b></p>
+      <div class="exp">${esc(q.exp||q.src)}</div><div class="exp" id="ex${i}" ${c?'':'hidden'}>${esc(c)}</div>
+      <button class="btn alt" onclick="explain(ex.qs[${i}],'ex${i}')">Explain with AI</button></div>`}).join(''):'<p class="mut">Nothing to show here.</p>');
+}
+function retake(){
+  ex={...ex,qs:ex.qs.map(q=>({...q,ans:null})),i:0,done:false,start:Date.now()};
+  startTimer();render();scrollTo(0,0);
+}
+
+// ================= Mistakes bank + backup =================
+function trackMistakes(){ // wrong or skipped questions are saved; answering one correctly later removes it
+  ex.qs.forEach(q=>{
+    const k=hs(q.q+'|'+q.a),i=miss.findIndex(m=>hs(m.q+'|'+m.a)===k);
+    if(ok(q)){if(i>-1)miss.splice(i,1)}
+    else if(i<0)miss.unshift({type:q.type,q:q.q,a:q.a,opts:q.opts,src:q.src,exp:q.exp});
+  });
+  miss=miss.slice(0,300);save('miss',miss);
+}
+function startPractice(){
+  if(!miss.length){alert('No mistakes saved yet. Finish a mock exam first.');return}
+  const n=Math.max(1,Math.floor(S.n)||miss.length);
+  const qs=shuffle(miss).slice(0,n).map(m=>({...m,ans:null,opts:m.opts?shuffle(m.opts):m.opts}));
+  ex={qs,i:0,done:false,start:Date.now(),limit:S.min>0?S.min*60000:0,target:S.target,title:'My mistakes',type:'Practice mistakes'};
+  startTimer();tab='exam';render();scrollTo(0,0);
+}
+function exportData(){
+  const b=new Blob([JSON.stringify({lessons,hist,miss,cache})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='reviewer-backup.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+async function importData(e){
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!confirm('Replace the data on this device with this backup?'))return;
+    lessons=d.lessons||[];hist=d.hist||[];miss=d.miss||[];cache=d.cache||{};
+    save('lessons',lessons);save('hist',hist);save('miss',miss);save('cache',cache);alert('Backup restored.');render();
+  }catch(err){alert('That file is not a valid backup.')}
+}
+
+// ================= Flashcards tab =================
+function rCards(){
+  if(!deck){
+    if(!lessons.length){$('#app').innerHTML=needLessons();return}
+    $('#app').innerHTML=`<div class="card"><h2>Flashcards</h2><label>Lesson</label><select onchange="F.lesson=this.value">${lessonOpts(F.lesson)}</select>
+      <button class="btn" onclick="startCards()">Start flashcards</button></div>`;return;
+  }
+  const d=deck;
+  if(!d.q.length){$('#app').innerHTML=`<div class="card" style="text-align:center"><h2>Deck finished</h2><p class="mut">You marked all ${d.total} cards as known.</p><button class="btn" onclick="startCards()">Study again</button><button class="btn alt" onclick="deck=null;render()">Done</button></div>`;return}
+  const c=d.q[0],cached=cache[hs(c.q+'|'+c.a)]||'';
+  $('#app').innerHTML=`<div class="top"><span class="mut">${d.known} known, ${d.q.length} left</span><button class="btn ghost" onclick="deck=null;render()">End</button></div>
+    <div class="bar"><i style="width:${d.known/d.total*100}%"></i></div>
+    <div class="flash ${d.flip?'back':''}" onclick="deck.flip=!deck.flip;render()"><div><div class="big">${esc(d.flip?c.a:c.q)}</div>${d.flip?`<p class="mut">${esc(c.src)}</p>`:'<p class="mut">Tap to flip</p>'}</div></div>`+
+    (d.flip?`<div class="exp" id="dx" ${cached?'':'hidden'}>${esc(cached)}</div>
+      <button class="btn" onclick="deck.q.shift();deck.known++;deck.flip=false;render()">Alam ko</button>
+      <button class="btn alt" onclick="const c=deck.q.shift();deck.q.splice(Math.min(3,deck.q.length),0,c);deck.flip=false;render()">Review pa</button>
+      <button class="btn ghost" onclick="explain(deck.q[0],'dx')">Explain with AI</button>`:'');
+}
+function startCards(){
+  const it=makeItems(lessonText(F.lesson));
+  if(it.length<2){alert('Not enough content to make flashcards.');return}
+  deck={q:shuffle(it).map(i=>({q:mcQ(i),a:i.a,src:i.src})),total:it.length,known:0,flip:false};render();
+}
+
+// ================= Progress tab =================
+function rProgress(){
+  if(!hist.length){$('#app').innerHTML=`<div class="card"><h2>Progress</h2><p class="mut">Finish a mock exam and your scores will show up here.</p><button class="btn" onclick="go('exam')">Take an exam</button></div>`;return}
+  const p=h=>Math.round(h.score/h.total*100),avg=Math.round(hist.reduce((s,h)=>s+p(h),0)/hist.length),last=hist.slice(0,10).reverse();
+  $('#app').innerHTML=`<h2>Progress</h2>
+    <div class="stats"><div><b>${hist.length}</b>Exams</div><div><b>${avg}%</b>Average</div><div><b>${Math.max(...hist.map(p))}%</b>Best</div></div>
+    <div class="card"><h3>Last ${last.length} exams</h3><div class="chart">${last.map(h=>`<i style="height:${p(h)}%"></i>`).join('')}</div>
+      <div class="lab">${last.map(h=>`<span>${p(h)}%</span>`).join('')}</div></div>
+    <div class="card"><h3>Mistakes to review</h3><p class="mut">${miss.length} questions you missed or skipped.</p>
+      <button class="btn alt" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>
+    <div class="card"><h3>History</h3>${hist.map(h=>`<div class="row"><span>${esc(h.title)}<br><span class="mut">${esc(h.type)} &middot; ${new Date(h.t).toLocaleDateString()}</span></span><b>${h.score}/${h.total}</b></div>`).join('')}
+    <button class="btn ghost" onclick="if(confirm('Clear all history?')){hist=[];save('hist',hist);render()}">Clear history</button></div>`;
+}
+
+// ================= Settings tab =================
+function rSettings(){
+  $('#app').innerHTML=`<div class="card"><h2>AI settings</h2><p class="mut">Optional. Get a free key at aistudio.google.com. It is saved only in this browser.</p>
+    <label>Gemini API key</label><input id="k" type="password" value="${esc(cfg.key)}" placeholder="Paste key here">
+    <label>Model name</label><input id="m" value="${esc(cfg.model)}">
+    <button class="btn" onclick="cfg={key:$('#k').value.trim(),model:$('#m').value.trim()||'gemini-2.5-flash'};save('cfg',cfg);alert('Saved')">Save</button></div>
+    <div class="card"><h2>Backup</h2><p class="mut">Your data lives in this browser only. Export a backup so you don't lose it if browser data is cleared, or to move to another device.</p>
+    <button class="btn" onclick="exportData()">Export backup</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="importData(event)"></div>`;
+}
+
+addEventListener('online',render);addEventListener('offline',render);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+render();
+</script>
+</body>
+</html>
