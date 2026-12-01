@@ -21,10 +21,14 @@ h2{font-size:21px;margin:4px 0 12px}h3{font-size:17px;margin:0 0 4px}
 input,textarea,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:4px 0 12px}
 input[type=checkbox]{width:auto;margin:0 8px 0 0}
 textarea{min-height:140px}
-label{font-size:14px;color:var(--mut)}.chk{display:flex;align-items:center;margin-bottom:12px;color:var(--tx)}
-.btn{font:inherit;font-weight:600;border:1.5px solid var(--pri);border-radius:10px;padding:9px 16px;margin:0 8px 8px 0;background:var(--pri);color:var(--on)}
+label{display:block;font-size:14px;color:var(--mut);margin-top:4px}.chk{display:flex;align-items:center;margin-bottom:12px;color:var(--tx)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;font:inherit;font-weight:600;border:1.5px solid var(--pri);border-radius:12px;padding:0 18px;margin:0 0 10px;background:var(--pri);color:var(--on);cursor:pointer}
 .btn.alt{background:transparent;color:var(--pri)}.btn.ghost{background:transparent;border-color:transparent;color:var(--mut)}
-.btn:disabled{opacity:.35}
+.btn.full{display:flex;width:100%}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.acts .btn{flex:1 1 130px;margin:0}
+input[type=file]{padding:8px}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;border:1.5px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;padding:6px 12px;margin-right:10px}
 .mut{color:var(--mut);font-size:14px;margin:0 0 8px}
 .seg,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
 .seg button,.chips button{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:6px 14px}
@@ -40,7 +44,7 @@ label{font-size:14px;color:var(--mut)}.chk{display:flex;align-items:center;margi
 .pal button.on{background:var(--pri);border-color:var(--pri);color:var(--on)}.pal button.cur{outline:2px solid var(--tx);outline-offset:1px}
 .exp{background:var(--bg);border-left:3px solid var(--pri);border-radius:6px;padding:8px 12px;margin:10px 0;white-space:pre-wrap;font-size:15px}
 .flash{min-height:220px;display:grid;place-items:center;text-align:center;cursor:pointer;background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:20px;margin-bottom:14px}
-.flash.back{border-color:var(--pri)}.flash .big{font-size:21px;font-weight:700;white-space:pre-wrap}
+.flash p{margin:8px 0}.flash.back{border-color:var(--pri)}.flash .big{font-size:21px;font-weight:700;white-space:pre-wrap}
 .score{font-size:56px;font-weight:800;margin:0;line-height:1.1}
 .stats{display:flex;gap:10px;margin-bottom:14px}.stats div{flex:1;text-align:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
 .stats b{display:block;font-size:22px}
@@ -78,10 +82,10 @@ const fmt=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+S
 const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 // ================= state =================
-let lessons=load('lessons',[]), cfg=load('cfg',{key:'',model:'gemini-2.5-flash'}), cache=load('cache',{}), hist=load('hist',[]), miss=load('miss',[]);
+let lessons=load('lessons',[]), cfg=load('cfg',{key:'',model:'gemini-2.5-flash'}), cache=load('cache',{}), hist=load('hist',[]), miss=load('miss',[]), decks=load('decks',{});
 let tab='lessons', ex=null, deck=null, timer=null;
 const S={lesson:'all',type:'mc',n:10,min:0,target:80,ai:false};   // exam setup choices
-const F={lesson:'all'};                                            // flashcard setup choice
+const F={lesson:'all',teacher:false,n:15,lang:'English'};                                            // flashcard setup choice
 const TYPES={mc:'Multiple choice',tf:'True or false',id:'Identification',mixed:'Mixed'};
 const lessonText=sel=>(sel==='all'?lessons:lessons.filter(l=>String(l.id)===sel)).map(l=>l.text).join('\n');
 
@@ -152,6 +156,13 @@ async function aiQs(text,n){
   return qs;
 }
 
+async function aiCards(text,n,lang){
+  const t=await ai(`You are a friendly teacher helping a student review for an exam (school quiz, civil service, or board exam). From the lesson below, make ${n} flashcards covering the most important ideas. Write in ${lang}. Each card has: "front" = a clear question or term; "back" = the direct answer in one short sentence; "explain" = a simple 2-4 sentence explanation like a teacher would give; "example" = a short real-life example (for math, a solved example with steps in plain text, no LaTeX); "tip" = a short memory trick or exam tip. Return ONLY a JSON array like [{"front":"","back":"","explain":"","example":"","tip":""}].\n\nLESSON:\n${text.slice(0,9000)}`,true);
+  const cards=JSON.parse(t.replace(/```json|```/g,'').trim()).filter(c=>c.front&&c.back);
+  if(!cards.length)throw new Error('No cards came back. Try again.');
+  return cards.map(c=>({q:c.front,a:c.back,explain:c.explain||'',example:c.example||'',tip:c.tip||'',src:''}));
+}
+
 // ================= navigation =================
 function go(t){tab=t;render();scrollTo(0,0)}
 function render(){
@@ -186,7 +197,8 @@ async function readFile(f){
       const c=await (await pdf.getPage(p)).getTextContent();
       out+=c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n';
     }
-    out=out.replace(/([^.!?:;\n])\n(?=[^\n])/g,'$1 '); // join lines broken by the page width
+    out=out.split('\n').reduce((acc,l)=>{const p=acc[acc.length-1]; // join only long lines that were wrapped by page width
+      if(p&&l.trim()&&p.length>=40&&!/[.!?:;]\s*$/.test(p))acc[acc.length-1]=p+' '+l.trim();else acc.push(l);return acc},[]).join('\n');
     if(out.trim().length<30)throw new Error('No text found. This may be a scanned PDF (pictures of pages), which needs OCR.');
     return out;
   }
@@ -199,11 +211,11 @@ function rLessons(){
     <input id="t" placeholder="Title (e.g. Constitution, Fractions)">
     <textarea id="x" placeholder="Paste your lesson here. Tip: write terms as &quot;Term: definition&quot; for better questions."></textarea>
     <label>Or upload a PDF, Word (.docx), .txt or .md file</label><input type="file" id="f" accept=".pdf,.docx,.txt,.md,.csv"><p class="mut" id="fs"></p>
-    <button class="btn" onclick="addLesson()">Save lesson</button></div>
+    <button class="btn full" onclick="addLesson()">Save lesson</button></div>
     <h2>Your lessons</h2>`+(lessons.length?lessons.map(l=>`<div class="card"><h3>${esc(l.title)}</h3><p class="mut">${makeItems(l.text).length} questions can be made</p>
-      <button class="btn" onclick="S.lesson='${l.id}';go('exam')">Take exam</button>
-      <button class="btn alt" onclick="F.lesson='${l.id}';go('cards')">Flashcards</button>
-      <button class="btn ghost" onclick="delLesson(${l.id})">Delete</button></div>`).join(''):'<p class="mut">No lessons yet. Add one above.</p>');
+      <div class="acts"><button class="btn" onclick="S.lesson='${l.id}';go('exam')">Take exam</button>
+      <button class="btn alt" onclick="F.lesson='${l.id}';go('cards')">Flashcards</button></div>
+      <button class="btn ghost full" onclick="delLesson(${l.id})">Delete lesson</button></div>`).join(''):'<p class="mut">No lessons yet. Add one above.</p>');
   $('#f').onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     $('#fs').textContent='Reading file...';
@@ -232,9 +244,9 @@ function rSetup(){
     <label>Time limit in minutes (0 = no limit)</label><input type="number" min="0" value="${S.min}" oninput="S.min=+this.value">
     <label>Target score (%)</label><input type="number" min="1" max="100" value="${S.target}" oninput="S.target=+this.value">
     <label class="chk"><input type="checkbox" ${S.ai?'checked':''} onchange="S.ai=this.checked;render()">Use AI to make multiple-choice questions (online, up to 20)</label>
-    <button class="btn" onclick="startExam()">Start exam</button><p class="mut" id="msg"></p></div>
+    <button class="btn full" onclick="startExam()">Start exam</button><p class="mut" id="msg"></p></div>
     <div class="card"><h3>Practice my mistakes</h3><p class="mut">${miss.length} saved. Uses the number of items and time limit above. Questions you get right leave this list.</p>
-    <button class="btn alt" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>`;
+    <button class="btn alt full" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>`;
 }
 async function startExam(){
   const text=lessonText(S.lesson);let n=Math.max(1,Math.floor(S.n)||1),qs;
@@ -266,11 +278,11 @@ function rTake(){
   $('#app').innerHTML=`<div class="top"><span class="mut">Question ${ex.i+1} of ${n}</span>${ex.limit?`<b id="tm">${fmt(ex.limit-(Date.now()-ex.start))}</b>`:''}</div>
     <div class="bar"><i style="width:${done/n*100}%"></i></div><p class="mut">${done} of ${n} answered</p>
     <div class="card"><p class="q">${esc(q.q)}</p>${input}</div>
-    <button class="btn alt" ${ex.i?'':'disabled'} onclick="ex.i--;render()">Previous</button>
-    ${last?`<button class="btn" onclick="submit()">Submit exam</button>`:`<button class="btn" onclick="ex.i++;render()">Next</button>`}
+    <div class="acts"><button class="btn alt" ${ex.i?'':'disabled'} onclick="ex.i--;render()">Previous</button>
+    ${last?`<button class="btn" onclick="submit()">Submit exam</button>`:`<button class="btn" onclick="ex.i++;render()">Next</button>`}</div>
     <p class="mut">Jump to a question:</p>
     <div class="pal">${ex.qs.map((x,i)=>`<button class="${answered(x)?'on':''} ${i===ex.i?'cur':''}" onclick="ex.i=${i};render()">${i+1}</button>`).join('')}</div>
-    ${last?'':`<p><button class="btn ghost" onclick="submit()">Submit now</button></p>`}`;
+    ${last?'':`<button class="btn ghost full" onclick="submit()">Submit now</button>`}`;
 }
 function submit(force){
   const un=ex.qs.filter(q=>!answered(q)).length;
@@ -287,13 +299,13 @@ function rResult(){
     <p><b>${pct}%</b> &middot; <span class="${reached?'ok':'bad'}">${reached?'Target of '+ex.target+'% reached':'Below target of '+ex.target+'%'}</span></p>
     <p class="mut">Time used: ${fmt(ex.used)}</p></div>
     <div class="stats"><div><b class="ok">${ex.score}</b>Correct</div><div><b class="bad">${wrong}</b>Wrong</div><div><b>${skipped}</b>Skipped</div></div>
-    <button class="btn" onclick="ex=null;render()">New exam</button><button class="btn alt" onclick="retake()">Retake</button>${miss.length?`<button class="btn alt" onclick="startPractice()">Practice mistakes (${miss.length})</button>`:''}
+    <div class="acts"><button class="btn" onclick="ex=null;render()">New exam</button><button class="btn alt" onclick="retake()">Retake</button>${miss.length?`<button class="btn alt" onclick="startPractice()">Practice mistakes (${miss.length})</button>`:''}</div>
     <h2>Check your answers</h2>
     <div class="seg">${[['all','All'],['wrong','Wrong'],['skipped','Skipped']].map(([k,v])=>`<button class="${ex.filter===k?'on':''}" onclick="ex.filter='${k}';render()">${v}</button>`).join('')}</div>`+
     (show.length?show.map(({q,i})=>{const c=cache[hs(q.q+'|'+q.a)]||'',good=ok(q);return`<div class="card"><p class="mut">Question ${i+1} &middot; <span class="${good?'ok':'bad'}">${good?'Correct':answered(q)?'Wrong':'Skipped'}</span></p>
       <p class="q" style="font-size:17px">${esc(q.q)}</p><p>Your answer: <b>${esc(answered(q)?q.ans:'No answer')}</b><br>Correct answer: <b>${esc(q.a)}</b></p>
       <div class="exp">${esc(q.exp||q.src)}</div><div class="exp" id="ex${i}" ${c?'':'hidden'}>${esc(c)}</div>
-      <button class="btn alt" onclick="explain(ex.qs[${i}],'ex${i}')">Explain with AI</button></div>`}).join(''):'<p class="mut">Nothing to show here.</p>');
+      <button class="btn alt full" onclick="explain(ex.qs[${i}],'ex${i}')">Explain with AI</button></div>`}).join(''):'<p class="mut">Nothing to show here.</p>');
 }
 function retake(){
   ex={...ex,qs:ex.qs.map(q=>({...q,ans:null})),i:0,done:false,start:Date.now()};
@@ -335,22 +347,41 @@ async function importData(e){
 function rCards(){
   if(!deck){
     if(!lessons.length){$('#app').innerHTML=needLessons();return}
-    $('#app').innerHTML=`<div class="card"><h2>Flashcards</h2><label>Lesson</label><select onchange="F.lesson=this.value">${lessonOpts(F.lesson)}</select>
-      <button class="btn" onclick="startCards()">Start flashcards</button></div>`;return;
+    $('#app').innerHTML=`<div class="card"><h2>Flashcards</h2><label>Lesson</label><select onchange="F.lesson=this.value;render()">${lessonOpts(F.lesson)}</select>
+      <label class="chk"><input type="checkbox" ${F.teacher?'checked':''} onchange="F.teacher=this.checked;render()">Teacher mode (AI): clear questions with explanations, examples, and tips</label>
+      ${F.teacher?`<label>Number of cards</label><select onchange="F.n=+this.value">${[10,15,20,30].map(n=>`<option ${F.n===n?'selected':''}>${n}</option>`).join('')}</select>
+      <label>Language</label><select onchange="F.lang=this.value;render()">${['English','Taglish','Filipino'].map(l=>`<option ${F.lang===l?'selected':''}>${l}</option>`).join('')}</select>`:''}
+      <button class="btn full" onclick="startCards()">Start flashcards</button>
+      ${F.teacher&&decks[dkey()]?`<button class="btn alt full" onclick="startCards(true)">Make new cards</button><p class="mut">${decks[dkey()].length} saved cards. Saved cards work offline.</p>`:''}
+      <p class="mut" id="msg"></p></div>`;return;
   }
   const d=deck;
-  if(!d.q.length){$('#app').innerHTML=`<div class="card" style="text-align:center"><h2>Deck finished</h2><p class="mut">You marked all ${d.total} cards as known.</p><button class="btn" onclick="startCards()">Study again</button><button class="btn alt" onclick="deck=null;render()">Done</button></div>`;return}
+  if(!d.q.length){$('#app').innerHTML=`<div class="card" style="text-align:center"><h2>Deck finished</h2><p class="mut">You marked all ${d.total} cards as known.</p><div class="acts"><button class="btn" onclick="startCards()">Study again</button><button class="btn alt" onclick="deck=null;render()">Done</button></div></div>`;return}
   const c=d.q[0],cached=cache[hs(c.q+'|'+c.a)]||'';
   $('#app').innerHTML=`<div class="top"><span class="mut">${d.known} known, ${d.q.length} left</span><button class="btn ghost" onclick="deck=null;render()">End</button></div>
     <div class="bar"><i style="width:${d.known/d.total*100}%"></i></div>
-    <div class="flash ${d.flip?'back':''}" onclick="deck.flip=!deck.flip;render()"><div><div class="big">${esc(d.flip?c.a:c.q)}</div>${d.flip?`<p class="mut">${esc(c.src)}</p>`:'<p class="mut">Tap to flip</p>'}</div></div>`+
+    <div class="flash ${d.flip?'back':''}" onclick="deck.flip=!deck.flip;render()"><div>${d.flip?backOf(c):`<div class="big">${esc(c.q)}</div><p class="mut">Tap to flip</p>`}</div></div>`+
     (d.flip?`<div class="exp" id="dx" ${cached?'':'hidden'}>${esc(cached)}</div>
-      <button class="btn" onclick="deck.q.shift();deck.known++;deck.flip=false;render()">Alam ko</button>
-      <button class="btn alt" onclick="const c=deck.q.shift();deck.q.splice(Math.min(3,deck.q.length),0,c);deck.flip=false;render()">Review pa</button>
-      <button class="btn ghost" onclick="explain(deck.q[0],'dx')">Explain with AI</button>`:'');
+      <div class="acts"><button class="btn" onclick="deck.q.shift();deck.known++;deck.flip=false;render()">Alam ko</button>
+      <button class="btn alt" onclick="const c=deck.q.shift();deck.q.splice(Math.min(3,deck.q.length),0,c);deck.flip=false;render()">Review pa</button></div>
+      ${c.explain?'':`<button class="btn alt full" onclick="explain(deck.q[0],'dx')">Explain with AI</button>`}`:'');
 }
-function startCards(){
-  const it=makeItems(lessonText(F.lesson));
+const dkey=()=>F.lesson+'|'+hs(lessonText(F.lesson))+'|'+F.lang;
+const backOf=c=>c.explain
+  ?`<div class="big" style="font-size:19px">${esc(c.a)}</div><div style="text-align:left;font-size:15px;margin-top:10px"><p>${esc(c.explain)}</p>${c.example?`<p><b>Example:</b> ${esc(c.example)}</p>`:''}${c.tip?`<p><b>Tip:</b> ${esc(c.tip)}</p>`:''}</div>`
+  :`<div class="big">${esc(c.a)}</div><p class="mut">${esc(c.src)}</p>`;
+async function startCards(force){
+  const text=lessonText(F.lesson);
+  if(F.teacher){ // Version 2: AI teacher cards, saved on the device so they work offline later
+    let cards=!force&&decks[dkey()];
+    if(!cards){
+      const m=$('#msg');if(m)m.textContent='Your teacher is preparing the cards...';
+      try{cards=await aiCards(text,F.n,F.lang);decks[dkey()]=cards;save('decks',decks)}
+      catch(e){if(m)m.textContent=e.message;return}
+    }
+    deck={q:shuffle(cards),total:cards.length,known:0,flip:false};render();return;
+  }
+  const it=makeItems(text);
   if(it.length<2){alert('Not enough content to make flashcards.');return}
   deck={q:shuffle(it).map(i=>({q:mcQ(i),a:i.a,src:i.src})),total:it.length,known:0,flip:false};render();
 }
@@ -364,9 +395,9 @@ function rProgress(){
     <div class="card"><h3>Last ${last.length} exams</h3><div class="chart">${last.map(h=>`<i style="height:${p(h)}%"></i>`).join('')}</div>
       <div class="lab">${last.map(h=>`<span>${p(h)}%</span>`).join('')}</div></div>
     <div class="card"><h3>Mistakes to review</h3><p class="mut">${miss.length} questions you missed or skipped.</p>
-      <button class="btn alt" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>
+      <button class="btn alt full" ${miss.length?'':'disabled'} onclick="startPractice()">Practice mistakes</button></div>
     <div class="card"><h3>History</h3>${hist.map(h=>`<div class="row"><span>${esc(h.title)}<br><span class="mut">${esc(h.type)} &middot; ${new Date(h.t).toLocaleDateString()}</span></span><b>${h.score}/${h.total}</b></div>`).join('')}
-    <button class="btn ghost" onclick="if(confirm('Clear all history?')){hist=[];save('hist',hist);render()}">Clear history</button></div>`;
+    <button class="btn ghost full" onclick="if(confirm('Clear all history?')){hist=[];save('hist',hist);render()}">Clear history</button></div>`;
 }
 
 // ================= Settings tab =================
@@ -374,9 +405,9 @@ function rSettings(){
   $('#app').innerHTML=`<div class="card"><h2>AI settings</h2><p class="mut">Optional. Get a free key at aistudio.google.com. It is saved only in this browser.</p>
     <label>Gemini API key</label><input id="k" type="password" value="${esc(cfg.key)}" placeholder="Paste key here">
     <label>Model name</label><input id="m" value="${esc(cfg.model)}">
-    <button class="btn" onclick="cfg={key:$('#k').value.trim(),model:$('#m').value.trim()||'gemini-2.5-flash'};save('cfg',cfg);alert('Saved')">Save</button></div>
+    <button class="btn full" onclick="cfg={key:$('#k').value.trim(),model:$('#m').value.trim()||'gemini-2.5-flash'};save('cfg',cfg);alert('Saved')">Save</button></div>
     <div class="card"><h2>Backup</h2><p class="mut">Your data lives in this browser only. Export a backup so you don't lose it if browser data is cleared, or to move to another device.</p>
-    <button class="btn" onclick="exportData()">Export backup</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="importData(event)"></div>`;
+    <button class="btn full" onclick="exportData()">Export backup</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="importData(event)"></div>`;
 }
 
 addEventListener('online',render);addEventListener('offline',render);
