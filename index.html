@@ -401,6 +401,16 @@ function rProgress(){
     <button class="btn ghost full" onclick="if(confirm('Clear all history?')){hist=[];save('hist',hist);render()}">Clear history</button></div>`;
 }
 
+const VERSION='Dec 8, 2026 (v8)';
+async function updateApp(){ // clears the saved app copy and reloads the newest one; lessons stay (they are stored separately)
+  if(!navigator.onLine){alert('Connect to the internet first.');return}
+  try{
+    await Promise.all((await caches.keys()).map(k=>caches.delete(k)));
+    await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r=>r.unregister()));
+  }catch(e){}
+  location.reload();
+}
+
 // ================= Settings tab =================
 function rSettings(){
   $('#app').innerHTML=`<div class="card"><h2>AI settings</h2><p class="mut">Optional. Get a free key at aistudio.google.com. It is saved only in this browser.</p>
@@ -408,7 +418,9 @@ function rSettings(){
     <label>Model name</label><input id="m" value="${esc(cfg.model)}">
     <button class="btn full" onclick="cfg={key:$('#k').value.trim(),model:$('#m').value.trim()||'gemini-flash-latest'};save('cfg',cfg);alert('Saved')">Save</button></div>
     <div class="card"><h2>Backup</h2><p class="mut">Your data lives in this browser only. Export a backup so you don't lose it if browser data is cleared, or to move to another device.</p>
-    <button class="btn full" onclick="exportData()">Export backup</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="importData(event)"></div>`;
+    <button class="btn full" onclick="exportData()">Export backup</button><label>Restore from a backup file</label><input type="file" accept=".json,application/json" onchange="importData(event)"></div>
+    <div class="card"><h2>App version</h2><p class="mut">Version: ${VERSION}. If something looks outdated, tap Update. Your lessons and scores are kept. Needs internet.</p>
+    <button class="btn alt full" onclick="updateApp()">Update app now</button></div>`;
 }
 
 addEventListener('online',render);addEventListener('offline',render);
